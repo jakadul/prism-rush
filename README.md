@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-arcade-game-20261201-2000/jakadul/prism-rush/rank.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-arcade-game-20261201-2000)
 [![reward](https://make.fun/badge/best-arcade-game-20261201-2000/jakadul/prism-rush/reward.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000?utm_source=github&utm_medium=readme&utm_campaign=best-arcade-game-20261201-2000)
 
-**Prism Rush** is a single-screen arena shooter for keyboard and mouse about light and ink, the shades are creatures of
+**Prism Rush** is a single-screen arena shooter for keyboard and mouse about light and ink: the shades are creatures of
 coloured glass held in dark lead, and only light glows. You are a glass prism. One rule: **every white shot that hits a shade splits into a red, a green and a blue ray, and a ray only
 breaks a shade of its own hue.** Line a red shade up behind a red shade and one shot breaks both. Each ray kill in
 the same beam raises the chain (x2, x3 ... on the points), kills inside 150 px pay double, grazing an ink drop pays

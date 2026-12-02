@@ -2,6 +2,7 @@
 
 import { ARENA, PLAYER } from './config.js';
 import { dist } from './geometry.js';
+import { lightHurts } from './refraction.js';
 
 function nearest(list, from) {
   let best = null;
@@ -17,7 +18,8 @@ export function botInput(g, skill = 1) {
   const p = g.player;
   let mx = 0;
   let my = 0;
-  const target = nearest(g.enemies, p);
+  // Aim at the nearest shade white light can hit; a see-through veil is left for the rays.
+  const target = nearest(g.enemies.filter((e) => lightHurts(g, e, null)), p) || nearest(g.enemies, p);
 
   // Keep a medium distance from the target, so kills happen inside the close-kill range.
   if (target) {

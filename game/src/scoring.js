@@ -1,9 +1,9 @@
-// The risk economy: heat -> multiplier, points for kills, grazes and cleared bullets.
+// The risk economy: heat -> multiplier, points for kills, prism chains, grazes and cleared ink.
 
 import { HEAT, POINTS } from './config.js';
 
 export function makeScore() {
-  return { score: 0, heat: 0, idle: 0, kills: 0, bestMult: 1, grazes: 0, closeKills: 0 };
+  return { score: 0, heat: 0, idle: 0, kills: 0, bestMult: 1, grazes: 0, closeKills: 0, prismKills: 0, bestChain: 1 };
 }
 
 export function multiplier(s) {
@@ -26,13 +26,15 @@ export function tickHeat(s, dt) {
 }
 
 // Returns the points awarded so the caller can show a floating label.
-export function awardKill(s, basePoints, close) {
+// chain 0 is a plain kill; a kill by a refracted ray at chain n pays (n + 1) times over.
+export function awardKill(s, basePoints, close, chain = 0) {
   const mult = multiplier(s);
-  const points = Math.round(basePoints * mult * (close ? POINTS.closeMultiplier : 1));
+  const points = Math.round(basePoints * mult * (close ? POINTS.closeMultiplier : 1) * (1 + chain));
   s.score += points;
   s.kills++;
   if (close) s.closeKills++;
-  addHeat(s, HEAT.perKill + (close ? HEAT.perClose : 0));
+  if (chain > 0) { s.prismKills++; s.bestChain = Math.max(s.bestChain, chain + 1); }
+  addHeat(s, HEAT.perKill + (close ? HEAT.perClose : 0) + chain * HEAT.perChain);
   return points;
 }
 

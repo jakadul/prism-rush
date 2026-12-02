@@ -3,9 +3,10 @@
 import { ARENA, ENEMY_SPECS, WAVE } from './config.js';
 import { dist } from './geometry.js';
 import { makeEnemy } from './enemies.js';
+import { rollHue } from './spectrum.js';
 import { sfx } from './audio.js';
 
-const UNLOCK = { drifter: 1, darter: 2, splitter: 3, gunner: 4 };
+const UNLOCK = { blot: 1, streak: 2, umbra: 3, veil: 3, gloom: 4 };
 
 export function isBossWave(wave) {
   return wave % WAVE.bossEvery === 0;
@@ -15,8 +16,8 @@ export function isBossWave(wave) {
 export function planWave(g, wave) {
   const queue = [];
   if (isBossWave(wave)) {
-    queue.push('warden');
-    for (let i = 0; i < 4; i++) queue.push('drifter');
+    queue.push('eclipse');
+    for (let i = 0; i < 4; i++) queue.push('blot');
     return queue;
   }
   let budget = WAVE.baseBudget + WAVE.budgetPerWave * wave;
@@ -24,7 +25,7 @@ export function planWave(g, wave) {
   while (budget > 0) {
     const type = g.rng.pick(available);
     const cost = ENEMY_SPECS[type].cost;
-    if (cost > budget && type !== 'drifter') continue;
+    if (cost > budget && type !== 'blot') continue;
     queue.push(type);
     budget -= cost;
   }
@@ -32,7 +33,7 @@ export function planWave(g, wave) {
 }
 
 function spawnPoint(g, type) {
-  if (type === 'warden') return { x: ARENA.x + ARENA.w / 2, y: ARENA.y - 60 };
+  if (type === 'eclipse') return { x: ARENA.x + ARENA.w / 2, y: ARENA.y - 60 };
   for (let tries = 0; tries < 20; tries++) {
     const p = { x: g.rng.range(ARENA.x + 40, ARENA.x + ARENA.w - 40), y: g.rng.range(ARENA.y + 40, ARENA.y + ARENA.h - 40) };
     if (dist(p, g.player) > 230) return p;
@@ -60,7 +61,7 @@ export function updateWaves(g, dt) {
   // Warnings turn into enemies once their timer runs out.
   for (const w of g.warnings) {
     w.life -= dt;
-    if (w.life <= 0) g.enemies.push(makeEnemy(w.type, w.x, w.y, g.wave));
+    if (w.life <= 0) g.enemies.push(makeEnemy(w.type, w.x, w.y, g.wave, w.hue));
   }
   g.warnings = g.warnings.filter((w) => w.life > 0);
 
@@ -70,7 +71,7 @@ export function updateWaves(g, dt) {
   if (g.queue.length > 0 && g.spawnTimer <= 0 && crowd < crowdLimit) {
     const type = g.queue.shift();
     const p = spawnPoint(g, type);
-    g.warnings.push({ type, x: p.x, y: p.y, life: type === 'warden' ? 0.4 : WAVE.warnTime });
+    g.warnings.push({ type, hue: rollHue(g), x: p.x, y: p.y, life: type === 'eclipse' ? 0.4 : WAVE.warnTime });
     g.spawnTimer = Math.max(0.25, 1.2 - g.wave * 0.07);
   }
 }

@@ -59,7 +59,9 @@ function noise(length, volume, highpass) {
 }
 
 const EFFECTS = {
-  shoot: () => tone(880, 0.05, 'square', 0.04, 440),
+  shoot: () => tone(1320, 0.04, 'sine', 0.035, 990),
+  ray: () => tone(1760, 0.05, 'triangle', 0.04, 2400),
+  chain: () => { tone(784, 0.08, 'triangle', 0.08, 1568); setTimeout(() => tone(1175, 0.12, 'sine', 0.07), 60); },
   hit: () => tone(300, 0.05, 'triangle', 0.08, 200),
   kill: () => { noise(0.18, 0.18, 600); tone(220, 0.15, 'sawtooth', 0.08, 70); },
   bigKill: () => { noise(0.5, 0.3, 200); tone(140, 0.45, 'sawtooth', 0.14, 40); },

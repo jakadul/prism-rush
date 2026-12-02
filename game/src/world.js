@@ -4,10 +4,11 @@ import { ARENA, STEP, WAVE } from './config.js';
 import { makeRng } from './rng.js';
 import { makePlayer, updatePlayer } from './player.js';
 import { updateEnemy } from './enemies.js';
-import { updateBolts, updateShots } from './bullets.js';
+import { updateBolts } from './bullets.js';
+import { resolveLight, updateLight } from './refraction.js';
 import { startWave, updateWaves, waveIsOver, isBossWave } from './waves.js';
 import { updatePickups } from './pickups.js';
-import { resolvePlayerContacts, resolvePulse, resolveShots, sweepDead } from './combat.js';
+import { resolvePlayerContacts, resolvePulse, sweepDead } from './combat.js';
 import { awardBonus, makeScore, tickHeat } from './scoring.js';
 import { floater, updateEffects } from './particles.js';
 import { sfx } from './audio.js';
@@ -17,7 +18,7 @@ export function createWorld(seed, best = 0) {
     mode: 'title', seed, best, time: 0,
     rng: makeRng(seed), fx: makeRng(seed ^ 0x9e3779b9),
     player: makePlayer(), stats: makeScore(),
-    enemies: [], warnings: [], shots: [], bolts: [], pickups: [], particles: [], rings: [], floaters: [],
+    enemies: [], warnings: [], shots: [], rays: [], flashes: [], bolts: [], pickups: [], particles: [], rings: [], floaters: [],
     shakeAmount: 0, pulseEvent: false,
     wave: 0, queue: [], spawnTimer: 0, waveState: 'fight', clearTimer: 0, banner: null,
     cause: null, newBest: false,
@@ -39,13 +40,13 @@ export function stepWorld(g, inp) {
 
   updatePlayer(g, inp, dt);
   for (const e of g.enemies) updateEnemy(g, e, dt);
-  updateShots(g, dt);
+  updateLight(g, dt);
   updateBolts(g, dt);
   updateWaves(g, dt);
   updatePickups(g, dt);
   tickHeat(g.stats, dt);
 
-  resolveShots(g);
+  resolveLight(g);
   resolvePulse(g);
   resolvePlayerContacts(g);
   sweepDead(g);

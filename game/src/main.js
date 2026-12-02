@@ -31,6 +31,7 @@ function draw(g, paused) {
 function startShotScene(params) {
   const g = buildScene(params.name, params.seed);
   draw(g, false);
+  window.__shotHit = g.sceneHit !== false;
   window.__shotReady = true;
 }
 

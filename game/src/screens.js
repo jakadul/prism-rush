@@ -1,7 +1,8 @@
 // Full-screen panels: the title card, the game-over summary, the wave banner and the pause notice.
 
 import { ARENA, COLORS, ENEMY_SPECS, H, W } from './config.js';
-import { drawEnemy } from './sprites.js';
+import { drawEnemy, drawRay, drawShot } from './sprites.js';
+import { HUE } from './spectrum.js';
 import { makeEnemy } from './enemies.js';
 import { formatScore } from './hud.js';
 
@@ -40,30 +41,70 @@ export function drawBanner(ctx, g) {
   ctx.globalAlpha = 1;
 }
 
-const LEGEND = ['drifter', 'darter', 'splitter', 'gunner', 'warden'];
+const LEGEND = [['blot', 'red'], ['streak', 'green'], ['umbra', 'blue'], ['gloom', 'red'], ['veil', 'green'], ['eclipse', null]];
+const SPECTRUM = ['#ff3b4e', '#ffb13b', '#f4ff3b', '#38ff7a', '#3bd8ff', '#3b8cff', '#9b5bff'];
+
+function spectrumTitle(ctx, str, x, y, size) {
+  ctx.save();
+  ctx.font = `bold ${size}px monospace`;
+  ctx.textAlign = 'center';
+  const half = ctx.measureText(str).width / 2;
+  const grad = ctx.createLinearGradient(x - half, 0, x + half, 0);
+  SPECTRUM.forEach((c, i) => grad.addColorStop(i / (SPECTRUM.length - 1), c));
+  ctx.shadowColor = '#ffffff';
+  ctx.shadowBlur = 24;
+  ctx.lineWidth = 8;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#050510';
+  ctx.strokeText(str, x, y);
+  ctx.fillStyle = grad;
+  ctx.fillText(str, x, y);
+  ctx.restore();
+}
+
+// The rule as a picture: a white shot hits a red shade, splits, and its red ray breaks the next red shade.
+function drawRuleDiagram(ctx, g, y) {
+  const lens = makeEnemy('blot', W / 2 - 120, y, 1, 'red');
+  drawShot(ctx, { x: lens.x - 18, y, vx: 900, vy: 0 });
+  drawShot(ctx, { x: lens.x - 70, y, vx: 900, vy: 0 });
+  drawEnemy(ctx, lens, g);
+  const targets = [['red', -0.42, 'blot', 'BREAKS'], ['green', 0, 'mote', 'BREAKS'], ['blue', 0.42, 'blot', 'SOAKED UP']];
+  targets.forEach(([hue, bend, type, verdict], i) => {
+    const len = 190;
+    const tx = lens.x + Math.cos(bend) * len;
+    const ty = y + Math.sin(bend) * len * 0.5;
+    drawRay(ctx, { x: tx - 18, y: ty, ox: lens.x + 10, oy: y, hue, life: 1, max: 1 });
+    const shade = makeEnemy(type, tx + 6, ty, 1, i === 2 ? 'red' : hue);
+    drawEnemy(ctx, shade, g);
+    text(ctx, i === 2 ? 'BLUE RAY, RED SHADE: ' + verdict : `${HUE[hue].name} RAY, ${HUE[hue].name} SHADE: ${verdict}`, tx + 30, ty + 5, 13, i === 2 ? COLORS.dim : HUE[hue].color, 'left');
+  });
+  text(ctx, 'WHITE SHOT', lens.x - 60, y - 16, 12, COLORS.text);
+}
 
 export function drawTitle(ctx, g) {
-  dim(ctx, 0.78);
-  text(ctx, 'PRISM RUSH', W / 2, 150, 84, COLORS.player, 'center', COLORS.player);
-  text(ctx, 'SHOOT CLOSE. GRAZE BOLTS. KEEP THE MULTIPLIER ALIVE.', W / 2, 190, 21, COLORS.text);
+  dim(ctx, 0.8);
+  spectrumTitle(ctx, 'PRISM RUSH', W / 2, 140, 80);
+  text(ctx, 'YOU ARE A PRISM. EVERY HIT SPLITS YOUR LIGHT INTO RED, GREEN AND BLUE.', W / 2, 176, 17, COLORS.text);
+  drawRuleDiagram(ctx, g, 240);
 
-  const colWidth = 170;
-  LEGEND.forEach((type, i) => {
-    const x = W / 2 + (i - 2) * colWidth;
-    const e = makeEnemy(type, x, 262, 1);
-    e.r = Math.min(e.r, 26);
-    if (type === 'warden') e.r = 26;
+  const colWidth = 148;
+  LEGEND.forEach(([type, hue], i) => {
+    const x = W / 2 + (i - 2.5) * colWidth;
+    const e = makeEnemy(type, x, 350, 1, hue);
+    if (type === 'eclipse') { e.r = 24; e.phase = 0.3; }
+    else if (type === 'umbra') e.r = 18;
     drawEnemy(ctx, e, g);
-    text(ctx, ENEMY_SPECS[type].label, x, 318, 16, ENEMY_SPECS[type].color);
-    text(ctx, `${ENEMY_SPECS[type].points} PTS`, x, 338, 15, COLORS.text);
-    text(ctx, ENEMY_SPECS[type].note, x, 357, 12, COLORS.dim);
+    const color = hue ? HUE[hue].color : '#ffffff';
+    text(ctx, ENEMY_SPECS[type].label, x, 398, 16, color);
+    text(ctx, `${ENEMY_SPECS[type].points} PTS`, x, 416, 14, COLORS.text);
+    text(ctx, ENEMY_SPECS[type].note, x, 432, 12, COLORS.dim);
   });
 
-  text(ctx, 'CLOSE KILL = DOUBLE POINTS      GRAZE A BOLT = +20 x MULT AND PULSE CHARGE', W / 2, 400, 16, COLORS.gold);
-  text(ctx, 'WAVE WITHOUT A HIT = +1000 x WAVE      A BOSS COMES EVERY 5TH WAVE', W / 2, 424, 16, COLORS.good);
-  text(ctx, 'WASD MOVE   MOUSE AIM + HOLD CLICK FIRE   SHIFT DASH   E PULSE   P PAUSE   M MUTE', W / 2, 456, 15, COLORS.dim);
+  text(ctx, 'RAY KILLS CHAIN: x2, x3 ... PER SHOT   CLOSE KILL = DOUBLE   GRAZE INK = +20 x MULT', W / 2, 462, 15, COLORS.gold);
+  text(ctx, 'WAVE WITHOUT A HIT = +1000 x WAVE      THE ECLIPSE RISES EVERY 5TH WAVE', W / 2, 482, 15, COLORS.good);
+  text(ctx, 'WASD MOVE   MOUSE AIM + HOLD CLICK FIRE   SHIFT DASH   E BURST   P PAUSE   M MUTE', W / 2, 504, 14, COLORS.dim);
   const blink = Math.floor(g.time * 2.4) % 2 === 0;
-  if (blink) text(ctx, 'CLICK OR PRESS ENTER TO START', W / 2, 510, 30, '#ffffff', 'center', COLORS.player);
+  if (blink) text(ctx, 'CLICK OR PRESS ENTER TO START', W / 2, 538, 26, '#ffffff', 'center', '#ffffff');
 }
 
 export function drawGameOver(ctx, g) {
@@ -78,21 +119,21 @@ export function drawGameOver(ctx, g) {
   else text(ctx, `BEST ${formatScore(g.best)}`, W / 2, y + 204, 20, COLORS.dim);
 
   const cells = [
-    ['WAVE', String(g.wave)], ['KILLS', String(g.stats.kills)],
-    ['BEST MULT', `x${g.stats.bestMult}`], ['GRAZES', String(g.stats.grazes)],
+    ['WAVE', String(g.wave)], ['KILLS', String(g.stats.kills)], ['PRISM KILLS', String(g.stats.prismKills)],
+    ['BEST CHAIN', `x${g.stats.bestChain}`], ['BEST MULT', `x${g.stats.bestMult}`],
   ];
   cells.forEach(([name, value], i) => {
-    const cx = x + 75 + i * 150;
+    const cx = x + 60 + i * 120;
     text(ctx, value, cx, y + 262, 34, COLORS.gold);
     text(ctx, name, cx, y + 286, 15, COLORS.dim);
   });
   if (g.cause) text(ctx, `DESTROYED BY ${g.cause.text.toUpperCase()} ON WAVE ${g.cause.wave}`, W / 2, y + 332, 17, COLORS.bolt);
-  text(ctx, `${g.stats.closeKills} CLOSE KILLS PAID DOUBLE`, W / 2, y + 358, 15, COLORS.dim);
-  if (g.time - g.overAt > 0.5) text(ctx, 'PRESS R OR CLICK TO PLAY AGAIN', W / 2, y + 400, 24, '#ffffff', 'center', COLORS.player);
+  text(ctx, `${g.stats.closeKills} CLOSE KILLS PAID DOUBLE   ${g.stats.grazes} INK DROPS GRAZED`, W / 2, y + 358, 15, COLORS.dim);
+  if (g.time - g.overAt > 0.5) text(ctx, 'PRESS R OR CLICK TO PLAY AGAIN', W / 2, y + 400, 24, '#ffffff', 'center', '#ffffff');
 }
 
 export function drawPaused(ctx) {
   dim(ctx, 0.6);
-  text(ctx, 'PAUSED', W / 2, H / 2, 64, COLORS.text, 'center', COLORS.player);
+  text(ctx, 'PAUSED', W / 2, H / 2, 64, COLORS.text, 'center', '#ffffff');
   text(ctx, 'PRESS P TO RESUME', W / 2, H / 2 + 44, 22, COLORS.dim);
 }

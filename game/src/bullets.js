@@ -1,4 +1,4 @@
-// Enemy bolts: spawners for the three patterns and the per-step update.
+// Ink drops (enemy bolts): spawners for the three patterns and the per-step update.
 
 import { ARENA } from './config.js';
 import { insideArena } from './geometry.js';
@@ -34,13 +34,4 @@ export function updateBolts(g, dt) {
     b.y += b.vy * dt;
   }
   g.bolts = g.bolts.filter((b) => insideArena(b, ARENA, 20));
-}
-
-export function updateShots(g, dt) {
-  for (const s of g.shots) {
-    s.x += s.vx * dt;
-    s.y += s.vy * dt;
-    s.life -= dt;
-  }
-  g.shots = g.shots.filter((s) => s.life > 0 && insideArena(s, ARENA, 6));
 }

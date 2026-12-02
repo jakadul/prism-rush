@@ -1,4 +1,4 @@
-// Drops from fallen enemies: shield, overdrive and (from bosses) an extra life.
+// Drops from broken shades: a lens shield, a wide beam and (from the boss) an extra life.
 
 import { PLAYER } from './config.js';
 import { dist } from './geometry.js';
@@ -6,19 +6,19 @@ import { sfx } from './audio.js';
 import { floater, ring } from './particles.js';
 
 const KINDS = {
-  shield: { color: '#4db8ff', letter: 'S', text: 'SHIELD' },
-  overdrive: { color: '#ffc233', letter: 'O', text: 'TRIPLE SHOT' },
+  shield: { color: '#9fe7ff', letter: 'L', text: 'LENS SHIELD' },
+  overdrive: { color: '#ffffff', letter: 'W', text: 'WIDE BEAM' },
   life: { color: '#6dff8f', letter: '+', text: 'EXTRA LIFE' },
 };
 
 export const pickupLook = (kind) => KINDS[kind];
 
 export function maybeDrop(g, enemy) {
-  if (enemy.type === 'warden') {
+  if (enemy.type === 'eclipse') {
     g.pickups.push({ kind: 'life', x: enemy.x, y: enemy.y, r: 13, life: 14 });
     return;
   }
-  if (enemy.type === 'shard' || g.rng.next() > 0.1) return;
+  if (enemy.type === 'mote' || g.rng.next() > 0.1) return;
   g.pickups.push({ kind: g.rng.next() < 0.5 ? 'shield' : 'overdrive', x: enemy.x, y: enemy.y, r: 12, life: 9 });
 }
 

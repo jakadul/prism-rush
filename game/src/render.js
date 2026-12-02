@@ -1,27 +1,9 @@
-// Draws one frame of the world: arena, actors, effects. The HUD and the full-screen panels live elsewhere.
+// Draws one frame of the world: arena, shades, light, effects. The HUD and the full-screen panels live elsewhere.
 
-import { ARENA, COLORS, H, W } from './config.js';
-import { drawBolt, drawEnemy, drawPickup, drawPlayer, drawShot, drawWarning } from './sprites.js';
+import { drawBolt, drawEnemy, drawFlash, drawPickup, drawPlayer, drawRay, drawShot, drawWarning } from './sprites.js';
+import { drawBackdrop } from './backdrop.js';
 import { drawHud } from './hud.js';
 import { drawBanner } from './screens.js';
-
-function drawArena(ctx, time) {
-  ctx.fillStyle = COLORS.bg;
-  ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = COLORS.grid;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = ARENA.x; x <= ARENA.x + ARENA.w; x += 58) { ctx.moveTo(x, ARENA.y); ctx.lineTo(x, ARENA.y + ARENA.h); }
-  for (let y = ARENA.y; y <= ARENA.y + ARENA.h; y += 54) { ctx.moveTo(ARENA.x, y); ctx.lineTo(ARENA.x + ARENA.w, y); }
-  ctx.stroke();
-  ctx.save();
-  ctx.shadowColor = COLORS.wall;
-  ctx.shadowBlur = 12 + Math.sin(time * 3) * 4;
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = COLORS.wall;
-  ctx.strokeRect(ARENA.x, ARENA.y, ARENA.w, ARENA.h);
-  ctx.restore();
-}
 
 function drawEffects(ctx, g) {
   for (const r of g.rings) {
@@ -57,11 +39,13 @@ function drawEffects(ctx, g) {
 export function renderWorld(ctx, g) {
   ctx.save();
   if (g.shakeAmount > 0) ctx.translate((g.fx.next() - 0.5) * g.shakeAmount, (g.fx.next() - 0.5) * g.shakeAmount);
-  drawArena(ctx, g.time);
+  drawBackdrop(ctx, g.time);
   for (const k of g.pickups) drawPickup(ctx, k, g.time);
   for (const w of g.warnings) drawWarning(ctx, w, g.time);
   for (const e of g.enemies) drawEnemy(ctx, e, g);
   for (const s of g.shots) drawShot(ctx, s);
+  for (const r of g.rays) drawRay(ctx, r);
+  for (const f of g.flashes) drawFlash(ctx, f);
   for (const b of g.bolts) drawBolt(ctx, b);
   if (g.mode !== 'title' && !(g.mode === 'over' && g.player.lives <= 0)) drawPlayer(ctx, g.player, g.time);
   drawEffects(ctx, g);

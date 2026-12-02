@@ -1,29 +1,29 @@
-// Enemy creation and per-type behaviour. Each type is one function with one idea.
+// Shade creation and per-kind behaviour. Each kind is one function with one idea; each shade has a hue.
 
-import { ENEMY_SPECS, ARENA, WAVE } from './config.js';
+import { ENEMY_SPECS, ARENA, LIGHT, WAVE } from './config.js';
 import { angleTo, dist, keepInArena, lerp } from './geometry.js';
 import { fireFan, fireRing, fireAimed } from './bullets.js';
 
-export function makeEnemy(type, x, y, wave) {
+export function makeEnemy(type, x, y, wave, hue = 'red') {
   const spec = ENEMY_SPECS[type];
-  const hpBoost = type === 'warden' ? Math.floor(wave / WAVE.bossEvery - 1) * 45 : 0;
+  const hpBoost = type === 'eclipse' ? Math.floor(wave / WAVE.bossEvery - 1) * 45 : 0;
   return {
-    type, x, y, r: spec.radius, hp: spec.hp + hpBoost, maxHp: spec.hp + hpBoost,
+    type, hue: type === 'eclipse' ? null : hue, hueTime: LIGHT.eclipseHueTime, x, y, r: spec.radius, hp: spec.hp + hpBoost, maxHp: spec.hp + hpBoost,
     vx: 0, vy: 0, timer: 0, phase: 0, hurt: 0, spin: 0, wave,
-    // A darter or gunner starts with a short delay so a fresh spawn never shoots at once.
-    state: type === 'darter' ? 'aim' : 'move', cooldown: 1.2,
+    // A streak or gloom starts with a short delay so a fresh spawn never shoots at once.
+    state: type === 'streak' ? 'aim' : 'move', cooldown: 1.2,
   };
 }
 
-const BEHAVIOUR = { drifter: steerHome, shard: steerHome, darter: steerDarter, splitter: steerHome, gunner: steerGunner, warden: steerWarden };
+const BEHAVIOUR = { blot: steerHome, mote: steerHome, streak: steerStreak, umbra: steerHome, gloom: steerGloom, veil: steerVeil, eclipse: steerEclipse };
 
 export function updateEnemy(g, e, dt) {
   e.hurt = Math.max(0, e.hurt - dt);
-  e.spin += dt * (e.type === 'splitter' ? 2 : 1);
+  e.spin += dt * (e.type === 'umbra' ? 2 : 1);
   BEHAVIOUR[e.type](g, e, dt);
   e.x += e.vx * dt;
   e.y += e.vy * dt;
-  if (e.type !== 'warden') keepInArena(e, ARENA);
+  if (e.type !== 'eclipse') keepInArena(e, ARENA);
 }
 
 function homeSpeed(e) {
@@ -38,16 +38,24 @@ function steerHome(g, e) {
   e.vy = lerp(e.vy, Math.sin(a) * s, 0.05);
 }
 
-// Darter: stands still while a red line shows where it will go, then charges along it.
-function steerDarter(g, e, dt) {
+// Streak: stands still while a dashed line shows where it will go, then charges along it.
+// Veil: weaves toward the player. White light passes straight through it, so it has to be broken by a ray.
+function steerVeil(g, e) {
+  const a = angleTo(e, g.player) + Math.sin(e.spin * 2.2) * 0.9;
+  const s = homeSpeed(e);
+  e.vx = lerp(e.vx, Math.cos(a) * s, 0.05);
+  e.vy = lerp(e.vy, Math.sin(a) * s, 0.05);
+}
+
+function steerStreak(g, e, dt) {
   e.timer += dt;
   if (e.state === 'aim') {
     e.vx = 0; e.vy = 0;
     e.aimAngle = angleTo(e, g.player);
     if (e.timer > Math.max(0.4, 0.9 - e.wave * 0.03)) { e.state = 'charge'; e.timer = 0; }
   } else if (e.state === 'charge') {
-    e.vx = Math.cos(e.aimAngle) * ENEMY_SPECS.darter.speed;
-    e.vy = Math.sin(e.aimAngle) * ENEMY_SPECS.darter.speed;
+    e.vx = Math.cos(e.aimAngle) * ENEMY_SPECS.streak.speed;
+    e.vy = Math.sin(e.aimAngle) * ENEMY_SPECS.streak.speed;
     if (e.timer > 0.55) { e.state = 'rest'; e.timer = 0; }
   } else {
     e.vx *= 0.9; e.vy *= 0.9;
@@ -55,8 +63,8 @@ function steerDarter(g, e, dt) {
   }
 }
 
-// Gunner: holds a ring around the player and fires a fan of three bolts.
-function steerGunner(g, e, dt) {
+// Gloom: holds a ring around the player and spits a fan of three ink drops.
+function steerGloom(g, e, dt) {
   const d = dist(e, g.player);
   const a = angleTo(e, g.player);
   const toward = d > 300 ? 1 : d < 210 ? -1 : 0;
@@ -70,8 +78,8 @@ function steerGunner(g, e, dt) {
   }
 }
 
-// Warden: the boss. Drifts along the top, runs three attacks that change as it loses health.
-function steerWarden(g, e, dt) {
+// Eclipse: the boss. Drifts along the top, cycles the hue it is weak to, runs three attacks that harden below half health.
+function steerEclipse(g, e, dt) {
   e.phase += dt;
   const targetX = ARENA.x + ARENA.w / 2 + Math.sin(e.phase * 0.5) * 300;
   const targetY = ARENA.y + 130 + Math.sin(e.phase * 0.9) * 40;

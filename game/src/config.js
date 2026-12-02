@@ -9,17 +9,18 @@ export const ARENA = { x: 16, y: 66, w: 928, h: 486 };
 export const STEP = 1 / 60;
 
 export const COLORS = {
-  bg: '#0a0b1e',
-  grid: '#15183a',
-  wall: '#3b4cff',
-  text: '#f4f6ff',
-  dim: '#8c93c9',
-  player: '#35f2ff',
-  shot: '#fff36b',
-  bolt: '#ff4d6d',
+  bg: '#110d24',
+  bgEdge: '#06040f',
+  facet: '#2a2350',
+  text: '#f7f4ff',
+  dim: '#9a93c4',
+  glass: '#e9f6ff',
+  shot: '#ffffff',
+  bolt: '#ff3fd2',
+  ink: '#07040e',
   gold: '#ffc233',
   good: '#6dff8f',
-  pulse: '#ff7bf2',
+  pulse: '#c9b6ff',
 };
 
 export const PLAYER = {
@@ -47,18 +48,34 @@ export const HEAT = {
   perKill: 0.4,
   perGraze: 0.12,
   perClose: 0.25,
+  perChain: 0.15,
   holdTime: 2.4,
   decayPerSecond: 0.7,
   maxMultiplier: 8,
 };
 
+// Shades: creatures of ink that drink light. Each one is born red, green or blue (see spectrum.js).
 export const ENEMY_SPECS = {
-  drifter: { radius: 12, hp: 1, points: 100, speed: 72, cost: 1, color: '#ff4d9d', label: 'DRIFTER', note: 'homes in slowly' },
-  darter: { radius: 11, hp: 1, points: 150, speed: 560, cost: 2, color: '#ffb020', label: 'DARTER', note: 'aims, then charges' },
-  splitter: { radius: 20, hp: 4, points: 250, speed: 58, cost: 3, color: '#27e1ff', label: 'SPLITTER', note: 'breaks into shards' },
-  shard: { radius: 8, hp: 1, points: 60, speed: 150, cost: 0, color: '#9af4ff', label: 'SHARD', note: 'fast and small' },
-  gunner: { radius: 15, hp: 3, points: 300, speed: 80, cost: 4, color: '#b46bff', label: 'GUNNER', note: 'fires a 3-bolt fan' },
-  warden: { radius: 46, hp: 70, points: 3000, speed: 40, cost: 0, color: '#9dff4a', label: 'WARDEN', note: 'boss, every 5th wave' },
+  blot: { radius: 13, hp: 1, points: 100, speed: 72, cost: 1, label: 'BLOT', note: 'creeps toward you' },
+  streak: { radius: 12, hp: 1, points: 150, speed: 560, cost: 2, label: 'STREAK', note: 'aims, then charges' },
+  umbra: { radius: 21, hp: 4, points: 250, speed: 58, cost: 3, label: 'UMBRA', note: 'bursts into motes' },
+  mote: { radius: 8, hp: 1, points: 60, speed: 150, cost: 0, label: 'MOTE', note: 'fast and small' },
+  gloom: { radius: 16, hp: 3, points: 300, speed: 80, cost: 4, label: 'GLOOM', note: 'spits ink fans' },
+  veil: { radius: 17, hp: 2, points: 400, speed: 64, cost: 3, label: 'VEIL', note: 'white passes through' },
+  eclipse: { radius: 48, hp: 70, points: 3000, speed: 40, cost: 0, label: 'ECLIPSE', note: 'boss, every 5th wave' },
+};
+
+// Refraction: a white shot that strikes a shade splits into a red, a green and a blue ray.
+// A ray only breaks a shade of its own hue; each further kill in the same beam raises the chain.
+export const LIGHT = {
+  whiteDamage: 1,
+  rayDamage: 3,
+  raySpeed: 760,
+  rayLife: 0.42,
+  raySpread: 0.42,
+  chainCap: 8,
+  eclipseRayDamage: 4,
+  eclipseHueTime: 3.5,
 };
 
 export const WAVE = {

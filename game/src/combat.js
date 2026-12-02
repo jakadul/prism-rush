@@ -1,7 +1,8 @@
-// Everything that hurts something: shots on enemies, bolts and bodies on the player, kills, the pulse blast.
+// Everything that hurts something: damage and kills on shades, ink and bodies on the player, the spectrum burst.
 
-import { ENEMY_SPECS, PLAYER, POINTS } from './config.js';
+import { COLORS, ENEMY_SPECS, LIGHT, PLAYER, POINTS } from './config.js';
 import { dist, touching } from './geometry.js';
+import { hueColor, eclipseHue } from './spectrum.js';
 import { awardBulletCleared, awardGraze, awardKill, dropHeat, multiplier } from './scoring.js';
 import { burst, floater, ring, shake } from './particles.js';
 import { chargePulse } from './player.js';
@@ -9,40 +10,41 @@ import { makeEnemy } from './enemies.js';
 import { maybeDrop } from './pickups.js';
 import { sfx } from './audio.js';
 
-export function resolveShots(g) {
-  for (const shot of g.shots) {
-    for (const e of g.enemies) {
-      if (e.hp <= 0 || !touching(shot, e)) continue;
-      shot.life = 0;
-      hurtEnemy(g, e, 1);
-      break;
-    }
-  }
-}
-
-function hurtEnemy(g, e, damage) {
+// Light (white shots and coloured rays) is resolved in refraction.js; it lands here through hurtEnemy.
+export function hurtEnemy(g, e, damage, source = null) {
   e.hp -= damage;
   e.hurt = 0.1;
-  if (e.hp > 0) { sfx('hit'); burst(g, e.x, e.y, ENEMY_SPECS[e.type].color, 2, 120, 0.25); return; }
-  killEnemy(g, e);
+  if (e.hp > 0) { sfx('hit'); burst(g, e.x, e.y, shadeColor(e), 2, 120, 0.25); return; }
+  killEnemy(g, e, source);
 }
 
-function killEnemy(g, e) {
+function killEnemy(g, e, source) {
   const spec = ENEMY_SPECS[e.type];
-  const close = dist(e, g.player) < PLAYER.closeKillRange && e.type !== 'warden';
-  const points = awardKill(g.stats, spec.points, close);
-  floater(g, e.x, e.y - 10, close ? `+${points} CLOSE` : `+${points}`, close ? '#ffc233' : '#f4f6ff', close || e.type === 'warden');
-  burst(g, e.x, e.y, spec.color, e.type === 'warden' ? 80 : 14, e.type === 'warden' ? 420 : 220, e.type === 'warden' ? 1.2 : 0.55);
-  ring(g, e.x, e.y, spec.color, e.r * 2.4, 0.3);
-  sfx(e.type === 'warden' ? 'bigKill' : 'kill');
-  if (e.type === 'warden') { shake(g, 14); g.bolts = []; }
+  const close = dist(e, g.player) < PLAYER.closeKillRange && e.type !== 'eclipse';
+  // A kill by a coloured ray raises the chain of the beam it came from: x2, x3 ... on the points.
+  let chain = 0;
+  if (source && source.hue && source.beam) {
+    source.beam.chain = Math.min(LIGHT.chainCap, source.beam.chain + 1);
+    chain = source.beam.chain;
+  }
+  const points = awardKill(g.stats, spec.points, close, chain);
+  const tag = chain > 0 ? `PRISM x${chain + 1}` : close ? 'CLOSE' : '';
+  const color = chain > 0 ? hueColor(source.hue) : close ? COLORS.gold : COLORS.text;
+  floater(g, e.x, e.y - 12, tag ? `+${points} ${tag}` : `+${points}`, color, chain > 0 || close || e.type === 'eclipse');
+  const big = e.type === 'eclipse';
+  burst(g, e.x, e.y, COLORS.ink, big ? 40 : 8, big ? 300 : 160, 0.6);
+  burst(g, e.x, e.y, shadeColor(e), big ? 80 : 14, big ? 420 : 220, big ? 1.2 : 0.55);
+  ring(g, e.x, e.y, shadeColor(e), e.r * 2.4, 0.3);
+  sfx(big ? 'bigKill' : chain > 0 ? 'chain' : 'kill');
+  if (big) { shake(g, 14); g.bolts = []; }
   if (close) chargePulse(g, 5);
+  if (chain > 0) chargePulse(g, 3 + chain);
   chargePulse(g, 2);
-  if (e.type === 'splitter') {
+  if (e.type === 'umbra') {
     for (const side of [-1, 1]) {
-      const shard = makeEnemy('shard', e.x + side * 12, e.y, g.wave);
-      shard.vx = side * 160;
-      g.enemies.push(shard);
+      const mote = makeEnemy('mote', e.x + side * 12, e.y, g.wave, e.hue);
+      mote.vx = side * 160;
+      g.enemies.push(mote);
     }
   }
   maybeDrop(g, e);
@@ -54,12 +56,12 @@ export function resolvePlayerContacts(g) {
     const d = dist(b, p);
     if (d < b.r + p.r) {
       b.x = -999;
-      hurtPlayer(g, `a ${ENEMY_SPECS[b.source].label} bolt`);
+      hurtPlayer(g, `a ${ENEMY_SPECS[b.source].label} ink drop`);
     } else if (!b.grazed && d < PLAYER.grazeRadius + b.r && p.invuln === 0) {
       b.grazed = true;
       const pts = awardGraze(g.stats);
       chargePulse(g, PLAYER.grazeCharge);
-      floater(g, p.x, p.y - 22, `GRAZE +${pts}`, '#ff7bf2');
+      floater(g, p.x, p.y - 22, `GRAZE +${pts}`, COLORS.pulse);
       sfx('graze');
     }
   }
@@ -85,14 +87,14 @@ export function hurtPlayer(g, cause) {
   dropHeat(g.stats);
   g.cause = { text: cause, wave: g.wave };
   g.bolts = g.bolts.filter((b) => dist(b, p) > 150);
-  burst(g, p.x, p.y, '#35f2ff', 36, 340, 0.8);
-  ring(g, p.x, p.y, '#ff4d6d', 150, 0.5);
+  burst(g, p.x, p.y, COLORS.glass, 36, 340, 0.8);
+  ring(g, p.x, p.y, COLORS.bolt, 150, 0.5);
   shake(g, 12);
   sfx('hurt');
   if (p.lives <= 0) g.mode = 'over';
 }
 
-// The pulse hits everything in range hard and turns enemy bolts into points.
+// The spectrum burst hits every shade in range whatever its hue, and turns ink drops into points.
 export function resolvePulse(g) {
   if (!g.pulseEvent) return;
   g.pulseEvent = false;
@@ -104,9 +106,9 @@ export function resolvePulse(g) {
   let total = 0;
   for (const b of cleared) {
     total += awardBulletCleared(g.stats);
-    burst(g, b.x, b.y, '#ff7bf2', 2, 90, 0.3);
+    burst(g, b.x, b.y, COLORS.pulse, 2, 90, 0.3);
   }
-  if (cleared.length > 0) floater(g, p.x, p.y - 34, `${cleared.length} BOLTS +${total}`, '#ff7bf2', true);
+  if (cleared.length > 0) floater(g, p.x, p.y - 34, `${cleared.length} INK +${total}`, COLORS.pulse, true);
   g.bolts = g.bolts.filter((b) => dist(b, p) >= PLAYER.pulseRadius);
   shake(g, 6);
 }
@@ -116,3 +118,8 @@ export function sweepDead(g) {
 }
 
 export const pointsPreview = (g, base) => base * multiplier(g.stats) * POINTS.closeMultiplier;
+
+// The colour a shade is drawn and bursts in: its hue, or the boss's current weak hue.
+export function shadeColor(e) {
+  return hueColor(e.type === 'eclipse' ? eclipseHue(e) : e.hue);
+}

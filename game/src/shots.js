@@ -8,12 +8,14 @@ import { botInput } from './bot.js';
 const SECONDS = 60 * 60;
 
 function runUntil(g, done, { keepAlive = false, fire = true } = {}) {
+  g.sceneHit = false;
   for (let i = 0; i < SECONDS * 4; i++) {
     const inp = botInput(g);
     inp.fire = inp.fire && fire;
     if (keepAlive && g.player.lives < 2 && g.mode === 'play') g.player.lives = 2;
     stepWorld(g, inp);
-    if (g.mode === 'over' || done(g)) break;
+    if (done(g)) { g.sceneHit = true; break; }
+    if (g.mode === 'over') break;
   }
 }
 
@@ -25,11 +27,16 @@ export function buildScene(name, seed) {
   }
   beginRun(g);
   if (name === 'play') {
-    runUntil(g, (w) => w.wave === 4 && !w.banner && w.enemies.length >= 5 && w.bolts.length >= 5 && w.stats.heat >= 2.5);
+    // The cover: a crowded mid-run wave with all three hues on screen and a prism chain paying out.
+    runUntil(g, (w) => w.wave >= 8 && !w.banner && w.enemies.length >= 8 && w.rays.length >= 9 && w.bolts.length >= 4
+      && w.stats.heat >= 3 && new Set(w.enemies.map((e) => e.hue)).size === 3
+      && w.floaters.some((f) => /PRISM x[3-9]/.test(f.text))
+      && w.floaters.every((f) => Math.abs(f.x - w.player.x) > 120 || Math.abs(f.y - w.player.y) > 34));
   } else if (name === 'boss') {
-    runUntil(g, (w) => w.wave === 5 && w.enemies.some((e) => e.type === 'warden' && e.hp < e.maxHp * 0.75) && w.bolts.length >= 10, { keepAlive: true });
+    runUntil(g, (w) => w.wave === 5 && w.enemies.some((e) => e.type === 'eclipse' && e.hp < e.maxHp * 0.75
+      && w.bolts.every((b) => Math.hypot(b.x - e.x, b.y - e.y) > e.r * 1.8)) && w.bolts.length >= 10 && w.rays.length >= 4, { keepAlive: true });
   } else if (name === 'over') {
-    runUntil(g, (w) => w.wave >= 6 && !w.banner && w.enemies.length >= 4);
+    runUntil(g, (w) => w.wave >= 11 && !w.banner && w.enemies.length >= 4);
     runUntil(g, () => false, { fire: false });
     for (let i = 0; i < 60; i++) stepWorld(g, botInput(g));
   }

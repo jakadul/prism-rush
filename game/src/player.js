@@ -1,9 +1,10 @@
-// The player's ship: movement, aimed fire, dash and the pulse blast.
+// The player's prism: movement, aimed white light, dash and the spectrum burst.
 
 import { PLAYER, ARENA } from './config.js';
 import { keepInArena, normalise } from './geometry.js';
 import { sfx } from './audio.js';
 import { burst, ring } from './particles.js';
+import { makeBeam } from './refraction.js';
 
 export function makePlayer() {
   return {
@@ -30,7 +31,7 @@ export function updatePlayer(g, inp, dt) {
     p.dashTimer -= dt;
     p.x += p.dashDir.x * PLAYER.dashSpeed * dt;
     p.y += p.dashDir.y * PLAYER.dashSpeed * dt;
-    if (g.fx.next() < 0.7) burst(g, p.x, p.y, '#35f2ff', 1, 40, 0.3);
+    if (g.fx.next() < 0.7) burst(g, p.x, p.y, '#e9f6ff', 1, 40, 0.3);
   } else {
     p.x += dir.x * PLAYER.speed * dt;
     p.y += dir.y * PLAYER.speed * dt;
@@ -60,7 +61,7 @@ function fire(g) {
     const a = p.aim + offset;
     g.shots.push({
       x: p.x + Math.cos(a) * 14, y: p.y + Math.sin(a) * 14, r: 4,
-      vx: Math.cos(a) * PLAYER.shotSpeed, vy: Math.sin(a) * PLAYER.shotSpeed, life: PLAYER.shotLife,
+      vx: Math.cos(a) * PLAYER.shotSpeed, vy: Math.sin(a) * PLAYER.shotSpeed, life: PLAYER.shotLife, beam: makeBeam(),
     });
   }
   sfx('shoot');
@@ -71,8 +72,8 @@ function firePulse(g) {
   p.pulseCharge = 0;
   p.pulseAnim = 0.45;
   g.pulseEvent = true;
-  ring(g, p.x, p.y, '#ff7bf2', PLAYER.pulseRadius, 0.45);
-  burst(g, p.x, p.y, '#ff7bf2', 30, 360, 0.6);
+  ring(g, p.x, p.y, '#c9b6ff', PLAYER.pulseRadius, 0.45);
+  burst(g, p.x, p.y, '#c9b6ff', 30, 360, 0.6);
   sfx('pulse');
 }
 

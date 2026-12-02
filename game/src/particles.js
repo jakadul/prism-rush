@@ -13,7 +13,14 @@ export function ring(g, x, y, color, radius, life = 0.4) {
 }
 
 export function floater(g, x, y, text, color, big = false) {
-  g.floaters.push({ x, y, text, color, life: 0.9, max: 0.9, big });
+  // Fresh labels never print over each other: a new one steps above any young label in its way.
+  let fy = y;
+  for (let tries = 0; tries < 6; tries++) {
+    const clash = g.floaters.some((f) => f.life > f.max * 0.45 && Math.abs(f.y - fy) < 20 && Math.abs(f.x - x) < 130);
+    if (!clash) break;
+    fy -= 22;
+  }
+  g.floaters.push({ x, y: fy, text, color, life: 0.9, max: 0.9, big });
 }
 
 export function shake(g, amount) {

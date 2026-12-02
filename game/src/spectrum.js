@@ -3,12 +3,13 @@
 export const HUES = ['red', 'green', 'blue'];
 
 export const HUE = {
-  red: { color: '#ff3b4e', soft: '#ff8a95', name: 'RED', key: 'R' },
-  green: { color: '#38ff7a', soft: '#9bffbd', name: 'GREEN', key: 'G' },
-  blue: { color: '#3b8cff', soft: '#93c1ff', name: 'BLUE', key: 'B' },
+  red: { color: '#ff3b4e', deep: '#d61f3c', soft: '#ff8a95', name: 'RED', key: 'R' },
+  green: { color: '#38ff7a', deep: '#1fbf55', soft: '#9bffbd', name: 'GREEN', key: 'G' },
+  blue: { color: '#3b8cff', deep: '#2a5fe0', soft: '#93c1ff', name: 'BLUE', key: 'B' },
 };
 
 export const hueColor = (hue) => (hue ? HUE[hue].color : '#ffffff');
+export const hueDeep = (hue) => (hue ? HUE[hue].deep : '#e8e8f0');
 
 // Which hue a new shade gets. Early waves lean on one hue so the rule is easy to see; later waves mix all three.
 export function rollHue(g) {

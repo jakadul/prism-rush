@@ -9,7 +9,7 @@ export function makeEnemy(type, x, y, wave, hue = 'red') {
   const hpBoost = type === 'eclipse' ? Math.floor(wave / WAVE.bossEvery - 1) * 45 : 0;
   return {
     type, hue: type === 'eclipse' ? null : hue, hueTime: LIGHT.eclipseHueTime, x, y, r: spec.radius, hp: spec.hp + hpBoost, maxHp: spec.hp + hpBoost,
-    vx: 0, vy: 0, timer: 0, phase: 0, hurt: 0, spin: 0, wave,
+    vx: 0, vy: 0, timer: 0, phase: 0, hurt: 0, spin: 0, wave, aimAngle: 0,
     // A streak or gloom starts with a short delay so a fresh spawn never shoots at once.
     state: type === 'streak' ? 'aim' : 'move', cooldown: 1.2,
   };

@@ -84,14 +84,16 @@ function drawRuleDiagram(ctx, g, y) {
 export function drawTitle(ctx, g) {
   dim(ctx, 0.8);
   spectrumTitle(ctx, 'PRISM RUSH', W / 2, 140, 80);
-  text(ctx, 'YOU ARE A PRISM. EVERY HIT SPLITS YOUR LIGHT INTO RED, GREEN AND BLUE.', W / 2, 176, 17, COLORS.text);
-  drawRuleDiagram(ctx, g, 240);
+  text(ctx, 'LIGHT AGAINST INK: SHADES OF COLOURED GLASS THAT DRINK LIGHT', W / 2, 172, 15, COLORS.dim);
+  text(ctx, 'YOU ARE A PRISM. EVERY HIT SPLITS YOUR LIGHT INTO RED, GREEN AND BLUE.', W / 2, 194, 17, COLORS.text);
+  drawRuleDiagram(ctx, g, 252);
 
   const colWidth = 148;
   LEGEND.forEach(([type, hue], i) => {
     const x = W / 2 + (i - 2.5) * colWidth;
     const e = makeEnemy(type, x, 350, 1, hue);
     if (type === 'eclipse') { e.r = 24; e.phase = 0.3; }
+    else if (type === 'streak') e.state = 'rest';
     else if (type === 'umbra') e.r = 18;
     drawEnemy(ctx, e, g);
     const color = hue ? HUE[hue].color : '#ffffff';

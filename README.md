@@ -4,8 +4,8 @@
 [![rank](https://make.fun/badge/best-arcade-game-20261201-2000/jakadul/prism-rush/rank.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-arcade-game-20261201-2000)
 [![reward](https://make.fun/badge/best-arcade-game-20261201-2000/jakadul/prism-rush/reward.svg)](https://make.fun/bounty/best-arcade-game-20261201-2000?utm_source=github&utm_medium=readme&utm_campaign=best-arcade-game-20261201-2000)
 
-**Prism Rush** is a single-screen arena shooter for keyboard and mouse about light and ink. You are a glass
-prism. One rule: **every white shot that hits a shade splits into a red, a green and a blue ray, and a ray only
+**Prism Rush** is a single-screen arena shooter for keyboard and mouse about light and ink, the shades are creatures of
+coloured glass held in dark lead, and only light glows. You are a glass prism. One rule: **every white shot that hits a shade splits into a red, a green and a blue ray, and a ray only
 breaks a shade of its own hue.** Line a red shade up behind a red shade and one shot breaks both. Each ray kill in
 the same beam raises the chain (x2, x3 ... on the points), kills inside 150 px pay double, grazing an ink drop pays
 and charges the spectrum burst, and a multiplier up to x8 is wiped out by one hit.
@@ -25,7 +25,7 @@ Controls: WASD move, mouse aim, hold click or Space to fire, Shift dash, E or ri
 Source map (`game/src`): `config.js` tuning, `spectrum.js` the three hues, `refraction.js` white shots, splitting and
 which ray breaks which shade, `world.js` state and step, `player.js`, `enemies.js` the shades, `bullets.js` ink drops,
 `waves.js`, `pickups.js`, `combat.js` damage and kills, `scoring.js` heat, chains and multiplier, `backdrop.js` the
-crystal floor, `sprites.js` / `render.js` / `hud.js` / `screens.js` drawing, `audio.js` sound, `input.js`, `bot.js` +
+crystal floor and spectrum frame, `sprites.js` / `render.js` / `hud.js` / `screens.js` drawing, `audio.js` sound, `input.js`, `bot.js` +
 `shots.js` autopilot scenes for screenshots.
 
 ## Run it

@@ -10,8 +10,9 @@ const SECONDS = 60 * 60;
 function runUntil(g, done, { keepAlive = false, fire = true } = {}) {
   g.sceneHit = false;
   for (let i = 0; i < SECONDS * 4; i++) {
-    const inp = botInput(g);
-    inp.fire = inp.fire && fire;
+    const inp = botInput(g, fire ? 1 : 0);
+    // With fire off the pilot also lets go of the stick: the run ends the way an idle player's would.
+    if (!fire) { inp.fire = false; inp.mx = 0; inp.my = 0; inp.pulse = false; }
     if (keepAlive && g.player.lives < 2 && g.mode === 'play') g.player.lives = 2;
     stepWorld(g, inp);
     if (done(g)) { g.sceneHit = true; break; }
@@ -28,7 +29,7 @@ export function buildScene(name, seed) {
   beginRun(g);
   if (name === 'play') {
     // The cover: a crowded mid-run wave with all three hues on screen and a prism chain paying out.
-    runUntil(g, (w) => w.wave >= 8 && !w.banner && w.enemies.length >= 8 && w.rays.length >= 9 && w.bolts.length >= 4
+    runUntil(g, (w) => w.wave >= 15 && !w.banner && w.enemies.length >= 8 && w.rays.length >= 10 && w.bolts.length >= 4
       && w.stats.heat >= 3 && new Set(w.enemies.map((e) => e.hue)).size === 3
       && w.floaters.some((f) => /PRISM x[3-9]/.test(f.text))
       && w.floaters.every((f) => Math.abs(f.x - w.player.x) > 120 || Math.abs(f.y - w.player.y) > 34));

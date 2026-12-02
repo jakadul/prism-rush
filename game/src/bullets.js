@@ -6,7 +6,7 @@ import { sfx } from './audio.js';
 
 function spawnBolt(g, from, angle, speed, source) {
   g.bolts.push({
-    x: from.x + Math.cos(angle) * (from.r + 4), y: from.y + Math.sin(angle) * (from.r + 4), r: 5,
+    x: from.x + Math.cos(angle) * (from.r + 4), y: from.y + Math.sin(angle) * (from.r + 4), r: 5.5,
     vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, grazed: false, source,
   });
 }
